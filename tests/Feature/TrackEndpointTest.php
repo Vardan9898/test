@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Visit;
 use App\Services\GeoLocator;
 use App\Services\Ua;
+use App\Support\GeoResult;
+use App\Support\UserAgentInfo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,10 +17,10 @@ class TrackEndpointTest extends TestCase
     public function test_track_persists_visit_with_server_side_enrichment(): void
     {
         $this->mock(GeoLocator::class, fn ($m) => $m->shouldReceive('lookup')
-            ->andReturn(['city' => 'Moscow', 'country' => 'Russia']));
+            ->andReturn(new GeoResult('Moscow', 'Russia')));
 
         $this->mock(Ua::class, fn ($m) => $m->shouldReceive('parse')
-            ->andReturn(['device' => 'desktop', 'browser' => 'Chrome', 'os' => 'macOS']));
+            ->andReturn(new UserAgentInfo('desktop', 'Chrome', 'macOS')));
 
         $response = $this->postJson('/api/track', [
             'page_url' => 'https://example.com/foo',
