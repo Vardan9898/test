@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 #[Signature('crypto:fetch {--per-page=20}')]
-#[Description('Снимок топ-N монет с CoinGecko в БД')]
+#[Description('Snapshot top-N coins from CoinGecko into the database')]
 class FetchCryptoPrices extends Command
 {
     public function handle(CoinGeckoClient $client): int
@@ -31,7 +31,7 @@ class FetchCryptoPrices extends Command
         $rows = [];
 
         foreach ($markets as $coin) {
-            // CoinGecko может вернуть null для market_cap у новых монет — терпимо.
+            // market_cap can be null for newly listed coins — that's fine.
             $rows[] = [
                 'coin_id' => $coin['id'],
                 'symbol' => $coin['symbol'],
@@ -47,16 +47,16 @@ class FetchCryptoPrices extends Command
         }
 
         if ($rows === []) {
-            $this->warn('CoinGecko вернул пустой список');
+            $this->warn('CoinGecko returned an empty list');
 
             return self::SUCCESS;
         }
 
-        // TODO: вынести в очередь, если объём вырастет — сейчас 20 строк раз в 5 минут, sync ок
+        // TODO: move to a queue if volume grows — at 20 rows / 5 min, sync is fine
         CryptoPrice::insert($rows);
 
         Log::info('crypto:fetch ok', ['count' => count($rows)]);
-        $this->info(sprintf('Сохранено %d монет', count($rows)));
+        $this->info(sprintf('Saved %d coins', count($rows)));
 
         return self::SUCCESS;
     }

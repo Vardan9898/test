@@ -25,7 +25,7 @@ class FetchCryptoPricesTest extends TestCase
         $this->assertSame('btc', $btc->symbol);
         $this->assertEquals(81000.0, (float) $btc->current_price);
 
-        // Snapshot semantics: один и тот же recorded_at для всей пачки.
+        // Snapshot semantics: every row in the batch shares one recorded_at.
         $this->assertCount(1, CryptoPrice::query()->distinct('recorded_at')->pluck('recorded_at'));
     }
 

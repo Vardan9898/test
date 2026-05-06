@@ -15,7 +15,7 @@ class TrackEndpointTest extends TestCase
     public function test_track_persists_visit_with_server_side_enrichment(): void
     {
         $this->mock(GeoLocator::class, fn ($m) => $m->shouldReceive('lookup')
-            ->andReturn(['city' => 'Москва', 'country' => 'Russia']));
+            ->andReturn(['city' => 'Moscow', 'country' => 'Russia']));
 
         $this->mock(Ua::class, fn ($m) => $m->shouldReceive('parse')
             ->andReturn(['device' => 'desktop', 'browser' => 'Chrome', 'os' => 'macOS']));
@@ -31,7 +31,7 @@ class TrackEndpointTest extends TestCase
 
         $visit = Visit::first();
         $this->assertNotNull($visit);
-        $this->assertSame('Москва', $visit->city);
+        $this->assertSame('Moscow', $visit->city);
         $this->assertSame('desktop', $visit->device);
         $this->assertSame('Chrome', $visit->browser);
         $this->assertSame('https://example.com/foo', $visit->page_url);

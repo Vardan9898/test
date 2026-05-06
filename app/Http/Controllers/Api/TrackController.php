@@ -31,7 +31,7 @@ class TrackController extends Controller
             'visited_at' => now(),
         ]);
 
-        // Возвращаем 204, чтобы sendBeacon/keepalive не тащил тело ответа.
+        // 204 keeps sendBeacon/keepalive responses lean — no body needed.
         return response()->noContent();
     }
 }

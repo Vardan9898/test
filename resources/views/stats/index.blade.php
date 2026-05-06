@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Статистика посещений
+            Visit statistics
         </h2>
     </x-slot>
 
@@ -10,26 +10,26 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                    <div class="text-sm text-gray-500">Всего визитов</div>
+                    <div class="text-sm text-gray-500">Total visits</div>
                     <div class="text-3xl font-semibold mt-1">{{ number_format($totals['all_time'], 0, '.', ' ') }}</div>
                 </div>
                 <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                    <div class="text-sm text-gray-500">За 24 часа</div>
+                    <div class="text-sm text-gray-500">Last 24 hours</div>
                     <div class="text-3xl font-semibold mt-1">{{ number_format($totals['last_24h'], 0, '.', ' ') }}</div>
                 </div>
                 <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                    <div class="text-sm text-gray-500">Уникальных IP за 24ч</div>
+                    <div class="text-sm text-gray-500">Unique IPs (24h)</div>
                     <div class="text-3xl font-semibold mt-1">{{ number_format($totals['unique_ips_24h'], 0, '.', ' ') }}</div>
                 </div>
             </div>
 
             <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                <h3 class="text-base font-semibold text-gray-700 mb-4">Уникальные посещения по часам (последние 24ч)</h3>
+                <h3 class="text-base font-semibold text-gray-700 mb-4">Unique visits per hour (last 24h)</h3>
                 <canvas id="hourly-chart" height="120"></canvas>
             </div>
 
             <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                <h3 class="text-base font-semibold text-gray-700 mb-4">География посещений</h3>
+                <h3 class="text-base font-semibold text-gray-700 mb-4">Visits by city</h3>
                 <div class="max-w-md mx-auto">
                     <canvas id="cities-chart"></canvas>
                 </div>
@@ -49,7 +49,7 @@
                 data: {
                     labels: hourly.labels,
                     datasets: [{
-                        label: 'Уникальные IP',
+                        label: 'Unique IPs',
                         data: hourly.values,
                         backgroundColor: 'rgba(59, 130, 246, 0.6)',
                         borderColor: 'rgba(59, 130, 246, 1)',
@@ -73,7 +73,7 @@
             } else {
                 document.getElementById('cities-chart').replaceWith(
                     Object.assign(document.createElement('p'),
-                        { textContent: 'Пока нет данных о городах', className: 'text-gray-500 text-sm' })
+                        { textContent: 'No city data yet', className: 'text-gray-500 text-sm' })
                 );
             }
         })();

@@ -1,10 +1,10 @@
-# Деплой на Laravel Forge / DigitalOcean
+# Deployment on Laravel Forge / DigitalOcean
 
-Целевая площадка: Forge-сервер с PHP 8.3+ и nginx, БД — SQLite (без отдельного сервера данных). Если используется MySQL, миграции совместимы (`decimal(30,2)`, `text`, `timestamp` — всё штатное), но запрос для часового бакета в `StatsController` написан под SQLite и потребует замены на `DATE_FORMAT(visited_at, '%Y-%m-%d %H')`.
+Target: a Forge server with PHP 8.3+ and nginx, with SQLite as the database (no separate DB server). MySQL also works — the migrations are portable (`decimal(30,2)`, `text`, `timestamp` are all standard) — but the hourly bucket query in `StatsController` is written against SQLite and would need to switch to `DATE_FORMAT(visited_at, '%Y-%m-%d %H')` on MySQL.
 
-## Шаги
+## Steps
 
-1. **Site → Repository**: подключить репозиторий, ветка `main`. Проверить `Web Directory` = `/public`.
+1. **Site → Repository**: connect the repo on the `main` branch. Make sure `Web Directory` is `/public`.
 2. **Deploy script** (Forge → Site → "Deploy Script"):
    ```bash
    cd $FORGE_SITE_PATH
@@ -21,11 +21,11 @@
    ( flock -w 10 9 || exit 1; echo "restart" ) 9>/tmp/restart.lock
    if [ -f artisan ]; then $FORGE_PHP artisan octane:reload 2>/dev/null || $FORGE_PHP artisan queue:restart; fi
    ```
-3. **Environment** (Forge → Site → "Environment"). Минимум:
+3. **Environment** (Forge → Site → "Environment"). Minimum:
    ```
    APP_NAME="Stats"
    APP_ENV=production
-   APP_KEY=base64:...               # `php artisan key:generate --show` локально
+   APP_KEY=base64:...               # `php artisan key:generate --show` locally
    APP_DEBUG=false
    APP_URL=https://your-domain
 
@@ -38,46 +38,46 @@
    LOG_CHANNEL=daily
 
    ADMIN_EMAIL=admin@your-domain
-   ADMIN_PASSWORD=...               # сгенерируйте длинный
+   ADMIN_PASSWORD=...               # generate something long
    ```
-4. **SQLite файл**: создать пустой и дать права веб-юзеру:
+4. **SQLite file**: create an empty file owned by the web user:
    ```bash
    sudo -u forge bash -c 'mkdir -p /home/forge/your-domain/database && touch /home/forge/your-domain/database/database.sqlite'
    ```
-5. **Scheduler** (Forge → Site → "Scheduler" или Server → "Scheduler"): включить общий cron на сервер. Нужная команда — `php artisan schedule:run`. После активации проверить:
+5. **Scheduler** (Forge → Site → "Scheduler" or Server → "Scheduler"): enable the system cron. The command is `php artisan schedule:run`. Verify after enabling:
    ```bash
    sudo -u forge php artisan schedule:list
    ```
-6. **Trust proxies**: уже выставлено `*` в `bootstrap/app.php` — `request->ip()` будет читать `X-Forwarded-For`, что корректно для Forge с балансировщиком/прокси.
-7. **HTTPS**: Forge → Site → "SSL", LetsEncrypt — пара кликов.
-8. **Регистрация** на `/register` отключена в `production` (см. `routes/auth.php`); если нужно временно открыть — вытащить переменную и добавить условие.
+6. **Trust proxies**: already set to `*` in `bootstrap/app.php`, so `request->ip()` reads `X-Forwarded-For`, which is what Forge with a load balancer / proxy needs.
+7. **HTTPS**: Forge → Site → "SSL", LetsEncrypt — two clicks.
+8. **Registration** at `/register` is disabled in `production` (see `routes/auth.php`); to open it temporarily, lift the env check.
 
-## Проверка после деплоя
+## Post-deploy checks
 
 ```bash
-sudo -u forge php artisan crypto:fetch        # должно отдать "Сохранено 20 монет"
-sudo -u forge php artisan schedule:list       # должна светиться запись `*/5 * * * *`
+sudo -u forge php artisan crypto:fetch        # should print "Saved 20 coins"
+sudo -u forge php artisan schedule:list       # should list `*/5 * * * *`
 curl https://your-domain/api/crypto-prices?per_page=3
 curl -X POST https://your-domain/api/track \
      -H 'Content-Type: application/json' \
      -d '{"page_url":"https://your-domain/"}' -i   # 204
 ```
 
-И открыть `/stats` в браузере, залогиниться, увидеть графики.
+Then open `/stats` in a browser, log in, see the charts.
 
-## Бэкап и обслуживание
+## Backup and maintenance
 
-Поскольку БД — SQLite-файл, бэкап = копирование файла. Для prod с трафиком:
+Since the DB is a SQLite file, a backup is just a file copy. For a production install with traffic:
 
 ```bash
 sqlite3 /home/forge/your-domain/database/database.sqlite \
     ".backup /home/forge/backups/$(date +%F).sqlite"
 ```
 
-Поставить cron на это раз в сутки. Размер таблицы `crypto_prices` растёт линейно (~5800 строк/сутки = 20 монет × 12 запусков × 24 часа); за год — около 2 млн строк, для SQLite комфортно. При необходимости — почистить старее N дней:
+Schedule that once a day. The `crypto_prices` table grows linearly (~5,800 rows/day = 20 coins × 12 runs × 24 hours); around 2 million rows over a year, which is comfortable for SQLite. Trim if needed:
 
 ```sql
 DELETE FROM crypto_prices WHERE recorded_at < datetime('now', '-90 days');
 ```
 
-Аналогично для `visits` — добавить TTL по бизнес-требованию.
+The same pattern applies to `visits` — set a TTL when you have a business rule for one.

@@ -1,9 +1,10 @@
 /*
- * Visit tracker. Подключение:
+ * Visit tracker. Usage:
  *   <script src="/tracker.js" data-endpoint="https://example.com/api/track" defer></script>
  *
- * IP и город определяются на сервере по запросу — браузеру это не доверяем.
- * SPA-навигация в этой версии не отслеживается (см. README, лимитация).
+ * IP and city are determined server-side from the request — never trusted
+ * from the client. SPA navigation is not tracked in this version (see
+ * README, "Limitations").
  */
 (function () {
     'use strict';
@@ -23,10 +24,9 @@
         var body = JSON.stringify(payload);
         var headers = { type: 'application/json' };
 
-        // sendBeacon не блокирует unload и не показывает в Network ничего
-        // полезного — для счётчика этого достаточно, и переживает пользователя,
-        // ушедшего со страницы. Fallback нужен потому что в Firefox с
-        // некоторыми расширениями beacon отключают.
+        // sendBeacon survives unload and adds nothing useful to Network —
+        // exactly what a counter wants. The fetch fallback covers Firefox
+        // setups where extensions disable Beacon.
         if (navigator.sendBeacon && navigator.sendBeacon(endpoint, new Blob([body], headers))) {
             return;
         }
@@ -38,7 +38,7 @@
             keepalive: true,
             credentials: 'omit',
             mode: 'cors'
-        }).catch(function () { /* счётчик не должен ронять страницу */ });
+        }).catch(function () { /* a counter must never break the host page */ });
     }
 
     if (document.readyState === 'loading') {

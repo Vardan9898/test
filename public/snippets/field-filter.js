@@ -1,13 +1,13 @@
 /*
- * Скрытие/показ полей на тестовой странице по значению селекта "Тип".
+ * Hide/show fields on the test page based on the "Type" select value.
  *
- * Подключение:
- *   <script src="field-filter.js"></script>      — после <body>, или с defer
- *   либо вставить целиком в DevTools → Console.
+ * Usage:
+ *   <script src="field-filter.js"></script>      after <body>, or with defer
+ *   or paste the whole file into DevTools → Console.
  *
- * Логика: показываем только те элементы [name], атрибут name которых
- * содержит выбранное значение как подстроку. Сам управляющий select
- * (name="type_val") из фильтра исключён.
+ * Rule: only [name] elements whose name attribute contains the selected
+ * value (as a substring) stay visible. The controlling select itself
+ * (name="type_val") is excluded from the filter.
  */
 (function () {
     'use strict';
@@ -15,9 +15,9 @@
     var sel = document.querySelector('select[name="type_val"]');
     if (!sel) return;
 
-    // Каждый input/button обёрнут в <p> вместе с подписью. Если прятать
-    // только сам элемент, рядом останется висеть текст "Поле N".
-    // closest('p') — то, что нужно скрывать.
+    // Each input/button is wrapped in a <p> together with its label.
+    // Hiding only the element would leave the label text dangling,
+    // so the closest <p> is the right unit to toggle.
     var rows = [].slice.call(document.querySelectorAll('[name]'))
         .filter(function (el) { return el !== sel; })
         .map(function (el) {
@@ -36,7 +36,7 @@
 
     sel.addEventListener('change', function (e) { apply(e.target.value); });
 
-    // Синхронизируем стартовое состояние: браузер мог запомнить выбор
-    // после reload и нам нужно сразу скрыть лишнее.
+    // Sync the initial state: the browser may restore a previous selection
+    // after reload, and we want the irrelevant fields hidden right away.
     apply(sel.value);
 })();

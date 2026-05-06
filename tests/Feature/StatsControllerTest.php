@@ -21,19 +21,19 @@ class StatsControllerTest extends TestCase
         $user = User::factory()->create();
 
         Visit::factory()->count(5)->create([
-            'city' => 'Москва',
+            'city' => 'Moscow',
             'visited_at' => now()->subHours(2),
         ]);
         Visit::factory()->count(3)->create([
-            'city' => 'Санкт-Петербург',
+            'city' => 'Berlin',
             'visited_at' => now()->subHours(1),
         ]);
 
         $response = $this->actingAs($user)->get('/stats');
 
         $response->assertOk()
-            ->assertSee('Статистика посещений')
-            ->assertSee('Москва')
-            ->assertSee('Санкт-Петербург');
+            ->assertSee('Visit statistics')
+            ->assertSee('Moscow')
+            ->assertSee('Berlin');
     }
 }

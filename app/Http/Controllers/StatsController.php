@@ -23,9 +23,8 @@ class StatsController extends Controller
     }
 
     /**
-     * Возвращает 24 точки — по одной на каждый час из последних суток,
-     * включая нулевые. Это удобнее, чем пропускать пустые часы:
-     * график должен показывать провалы.
+     * 24 buckets, one per hour over the last day, including empty ones —
+     * dropping zero-count hours makes the chart misleading.
      *
      * @return array{labels: list<string>, values: list<int>}
      */
@@ -52,7 +51,7 @@ class StatsController extends Controller
     }
 
     /**
-     * Топ-8 городов плюс агрегат "Other".
+     * Top-8 cities plus an "Other" bucket.
      *
      * @return array{labels: list<string>, values: list<int>}
      */

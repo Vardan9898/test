@@ -14,7 +14,7 @@ class AdminUserSeeder extends Seeder
         $password = env('ADMIN_PASSWORD');
 
         if (! $password) {
-            $this->command->warn('ADMIN_PASSWORD не задан — пропускаю сидер');
+            $this->command->warn('ADMIN_PASSWORD is not set — skipping seeder');
 
             return;
         }

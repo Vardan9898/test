@@ -1,67 +1,67 @@
-# Задача 2 — рассмотренные подходы
+# Task 2 — algorithms considered
 
-Цель: на странице с селектом `name="type_val"` (значения `1..5`) показывать
-только те поля, в атрибуте `name` которых выбранное значение присутствует как
-подстрока. Деливерабл — отдельный JS-файл / сниппет в консоль.
+Goal: on a page with a `<select name="type_val">` (values `1..5`), show
+only the fields whose `name` attribute contains the selected value as a
+substring. Deliverable is a standalone JS file or a console snippet.
 
-## Выбранный вариант
+## Chosen approach
 
-Vanilla JS, IIFE, прямая выборка `document.querySelectorAll('[name]')`,
-кэширование пар `(элемент, подпись-обёртка <p>)` один раз при инициализации,
-проверка через `String.prototype.indexOf` (или `.includes`), переключение
-видимости через свойство `hidden`.
+Vanilla JS, IIFE, direct `document.querySelectorAll('[name]')`, cache the
+`(element, label-wrapper <p>)` pairs once at init, substring check via
+`String.prototype.indexOf` (or `.includes`), toggle visibility through
+the `hidden` property.
 
-Сложность инициализации `O(N)`, реакция на каждый change `O(N)` при N ~ 13
-элементов. Дополнительной структуры (карта значение → список) не строим:
-для пяти опций и 13 целевых элементов это преждевременная оптимизация,
-которая лишь повышает риск рассинхронизации с DOM.
+Init is `O(N)`, each `change` is `O(N)` with N around 13. We don't build
+an extra `value → elements` map: for five options and 13 target elements
+that's premature optimisation that only adds the risk of going stale
+against the DOM.
 
-Скрываем не сам `input/button`, а ближайший `<p>` — потому что подпись
-"Поле N" живёт в той же `<p>`, и без этого она остаётся висеть в воздухе.
+We hide the closest `<p>`, not the input/button itself, because the
+field label lives in the same `<p>` and would otherwise dangle without
+its control.
 
-`hidden` предпочтительнее `style.display = 'none'`: семантично, не
-мусорит инлайн-стилями и легко снимается обратным присваиванием.
+`hidden` is preferred over `style.display = 'none'`: semantic, doesn't
+litter inline styles, and unsetting it is a single property assignment.
 
-## Что было рассмотрено и отвергнуто
+## Considered and rejected
 
-### 1. CSS-only через динамически вставляемый `<style>` и `[name*="X"]`
-Реакцию на change всё равно надо писать на JS, а в `<style>` придётся
-писать селекторы вида `[name="type_val"], [name*="3"] { ... }`. На больших
-значениях нужно эскейпить, отслеживать инжекшен в head, сложнее
-дебажить. Размена не даёт.
+### 1. CSS-only via a dynamically inserted `<style>` and `[name*="X"]`
+We still need JS to react to `change`, and the style would have to be
+rewritten on every selection (`[name="type_val"], [name*="3"] { ... }`).
+Larger values need escaping, the head gets polluted, debugging is
+trickier. No real win.
 
-### 2. jQuery (jQuery 1.8.3 уже на странице)
-`$('[name]').not('[name="type_val"]').filter(...).hide()` — три строки,
-но: jQuery 1.8.3 — это 2012 год, и сниппет должен уметь жить и на
-страницах без jQuery (требование: "файл для подключения либо сниппет в
-консоль"). Тащить за собой рантайм-зависимость, без которой обходимся
-четырнадцатью строками — типичный смелл уровня сеньора.
+### 2. jQuery (jQuery 1.8.3 is already on the page)
+`$('[name]').not('[name="type_val"]').filter(...).hide()` — three lines,
+but jQuery 1.8.3 is from 2012 and the snippet should also work on pages
+without jQuery (the brief says "a file to include or a console snippet").
+Pulling in a runtime dependency that vanilla can replace in fourteen
+lines is a smell at senior level.
 
-### 3. Карта `Map<value, Element[]>`, построенная при инициализации
-Для 5 значений × 13 элементов даёт лишние 5 проходов по массиву и
-дополнительную структуру в памяти ради того, чтобы сэкономить
-~13 проверок при каждом change. На пользовательском вводе с задержкой
-в сотни миллисекунд это не заметно. Имело бы смысл при N в тысячи или
-если бы фильтр гонялся на каждый keypress.
+### 3. Pre-built `Map<value, Element[]>` at init
+For 5 values × 13 elements that's an extra pass and an extra structure
+in memory just to save ~13 checks per `change`. With a user-driven
+event measured in hundreds of milliseconds that's invisible. Worth it
+only if N grew into the thousands or the filter ran on every keypress.
 
 ### 4. `MutationObserver`
-Наблюдатель за DOM нужен только если поля могут динамически
-появляться/исчезать. Страница статическая. Добавлять — это лишний
-сложный механизм без выгоды.
+Only justified when fields can appear or disappear at runtime. The
+page is static, so this would just add machinery without payoff.
 
-### 5. React / Vue / любой реактивный фреймворк
-Перебор для статической страницы из 13 элементов; брифом явно
-просится "сниппет для консоли". Исключено.
+### 5. React / Vue / any reactive framework
+Overkill for a 13-element static page; the brief explicitly says "a
+console snippet". Excluded.
 
-### 6. Делегирование событий на `document`
-Здесь у нас один источник события (`select`), поэтому делегирование
-дополнительной выгоды не даёт. Использовалось бы при множественной
-динамической селекции.
+### 6. Event delegation on `document`
+We have a single event source (`select`); delegation buys nothing here.
+It would matter with many dynamic targets, not here.
 
-## Замечания по семантике
+## Note on the page semantics
 
-В именах кнопок есть лёгкая ловушка: `button_88` подписан как "Кнопка 4",
-`button_28` — как "Кнопка 2". Фильтр работает по `name`, не по тексту,
-поэтому при выборе `4` будет показано только `input_4` и ничего больше.
-Это соответствует букве задания ("в атрибуте name которых есть
-значение") и не считается багом.
+There's a small trap in the button names: the visible label of
+`button_88` is "4" while its `name` is `button_88`, and the visible
+label of `button_28` is "2" while its `name` is `button_28`. The
+filter matches on `name`, not on visible text, so picking `4` shows
+only `input_4` and nothing else. That matches the letter of the brief
+("only fields whose `name` attribute contains the value") and is not
+a bug.
