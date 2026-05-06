@@ -2,61 +2,37 @@
 
 namespace App\Console\Commands;
 
-use App\Models\CryptoPrice;
+use App\Actions\SaveMarketSnapshot;
+use App\Exceptions\CoinGeckoUnavailableException;
 use App\Services\CoinGeckoClient;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Throwable;
 
 #[Signature('crypto:fetch {--per-page=20}')]
 #[Description('Snapshot top-N coins from CoinGecko into the database')]
 class FetchCryptoPrices extends Command
 {
-    public function handle(CoinGeckoClient $client): int
+    public function handle(CoinGeckoClient $client, SaveMarketSnapshot $save): int
     {
         $perPage = (int) $this->option('per-page');
 
         try {
-            $markets = $client->topMarkets($perPage);
-        } catch (Throwable $e) {
+            $coins = $client->topMarkets($perPage);
+        } catch (CoinGeckoUnavailableException $e) {
             Log::warning('crypto:fetch failed', ['error' => $e->getMessage()]);
             $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        $now = now();
-        $rows = [];
+        $written = $save($coins);
 
-        foreach ($markets as $coin) {
-            // market_cap can be null for newly listed coins — that's fine.
-            $rows[] = [
-                'coin_id' => $coin['id'],
-                'symbol' => $coin['symbol'],
-                'name' => $coin['name'],
-                'current_price' => $coin['current_price'] ?? 0,
-                'market_cap' => $coin['market_cap'] ?? null,
-                'total_volume' => $coin['total_volume'] ?? null,
-                'price_change_percentage_24h' => $coin['price_change_percentage_24h'] ?? null,
-                'recorded_at' => $now,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-        }
-
-        if ($rows === []) {
-            $this->warn('CoinGecko returned an empty list');
-
-            return self::SUCCESS;
-        }
-
-        // TODO: move to a queue if volume grows — at 20 rows / 5 min, sync is fine
-        CryptoPrice::insert($rows);
-
-        Log::info('crypto:fetch ok', ['count' => count($rows)]);
-        $this->info(sprintf('Saved %d coins', count($rows)));
+        Log::info('crypto:fetch ok', ['count' => $written]);
+        $this->info($written === 0
+            ? 'CoinGecko returned an empty list'
+            : sprintf('Saved %d coins', $written));
 
         return self::SUCCESS;
     }
