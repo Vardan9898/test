@@ -16,12 +16,15 @@ class CryptoPriceResource extends JsonResource
             'symbol' => $this->symbol,
             'name' => $this->name,
             'current_price' => (float) $this->current_price,
-            'market_cap' => $this->market_cap !== null ? (float) $this->market_cap : null,
-            'total_volume' => $this->total_volume !== null ? (float) $this->total_volume : null,
-            'price_change_percentage_24h' => $this->price_change_percentage_24h !== null
-                ? (float) $this->price_change_percentage_24h
-                : null,
+            'market_cap' => $this->floatOrNull($this->market_cap),
+            'total_volume' => $this->floatOrNull($this->total_volume),
+            'price_change_percentage_24h' => $this->floatOrNull($this->price_change_percentage_24h),
             'recorded_at' => $this->recorded_at->toIso8601String(),
         ];
+    }
+
+    private function floatOrNull(mixed $value): ?float
+    {
+        return $value === null ? null : (float) $value;
     }
 }

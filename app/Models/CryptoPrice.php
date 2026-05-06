@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,4 +29,18 @@ class CryptoPrice extends Model
         'price_change_percentage_24h' => 'decimal:4',
         'recorded_at' => 'datetime',
     ];
+
+    /** @param  Builder<self>  $query */
+    public function scopeForCoin(Builder $query, string $coinId): Builder
+    {
+        return $query->where('coin_id', $coinId);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeRecordedBetween(Builder $query, ?DateTimeInterface $from, ?DateTimeInterface $to): Builder
+    {
+        return $query
+            ->when($from, fn ($q, $f) => $q->where('recorded_at', '>=', $f))
+            ->when($to, fn ($q, $t) => $q->where('recorded_at', '<=', $t));
+    }
 }
