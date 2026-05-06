@@ -1,58 +1,113 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Тестовое задание (PHP / Laravel)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Решение содержит все три задачи из брифа:
 
-## About Laravel
+1. **Laravel-проект** с консольной командой, которая каждые 5 минут забирает топ-20 монет с CoinGecko, и REST-роутом, отдающим записи в JSON.
+2. **JS-сниппет** для скрытия/показа полей по значению селекта `name="type_val"` на тестовой странице.
+3. **Счётчик посещений**: трекер на JS, бэкенд с географией и парсингом UA, страница статистики с авторизацией и графиками.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Стек: Laravel 13.8, PHP 8.4, SQLite, Laravel Breeze (Blade), Chart.js (CDN), `jenssegers/agent`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Запуск
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+ADMIN_PASSWORD=secret php artisan db:seed --class=AdminUserSeeder
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Лендинг `/` редиректит на `/stats`, для просмотра нужна авторизация (`admin@example.com` / пароль из `ADMIN_PASSWORD`).
 
-## Contributing
+Запуск тестов:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan test
+```
 
-## Code of Conduct
+## Задача 1 — CoinGecko в БД
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- Команда `php artisan crypto:fetch` тянет `/coins/markets` и сохраняет снимок (20 монет) одной пачкой с общим `recorded_at`.
+- Расписание зарегистрировано в `bootstrap/app.php`: `everyFiveMinutes()->withoutOverlapping()`.
+- Эндпоинт: `GET /api/crypto-prices` — отдаёт `CryptoPriceResource::collection` с пагинацией. Поддерживает фильтры `?coin=bitcoin`, `?from=...`, `?to=...`, `?per_page=N` (cap 200).
 
-## Security Vulnerabilities
+Записи это **time-series**, не upsert: каждый запуск добавляет 20 новых строк, чтобы можно было строить историю цены. Если интересует только последний снимок — `GROUP BY coin_id` с `MAX(recorded_at)`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Боевая проверка вручную:
 
-## License
+```bash
+php artisan crypto:fetch
+php artisan schedule:list
+curl 'http://localhost:8000/api/crypto-prices?per_page=5'
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Задача 2 — фильтр полей
+
+Файл: [`public/snippets/field-filter.js`](public/snippets/field-filter.js). Подключается тегом `<script src="...">` или вставляется в DevTools → Console.
+
+Локальная демка (та же разметка, что на тестовой странице): [`public/snippets/testlist-demo.html`](public/snippets/testlist-demo.html). После `php artisan serve` — `http://localhost:8000/snippets/testlist-demo.html`.
+
+Подробно про выбор алгоритма и отвергнутые варианты — [`docs/ALGORITHM_NOTES.md`](docs/ALGORITHM_NOTES.md).
+
+В именах кнопок есть ловушка: `button_88` подписан как "Кнопка 4". Фильтр работает по `name`, поэтому при значении `4` отобразится только `input_4` — это соответствует букве задания.
+
+## Задача 3 — счётчик посещений
+
+### Клиент
+
+[`public/tracker.js`](public/tracker.js):
+
+```html
+<script src="https://your-host.example/tracker.js"
+        data-endpoint="https://your-host.example/api/track" defer></script>
+```
+
+Скрипт собирает `page_url`, `referrer`, `language`, `screen` и отправляет на сервер через `navigator.sendBeacon` (с фоллбеком на `fetch({keepalive: true})`). IP и город определяются на сервере — браузеру это не доверяем.
+
+Известное ограничение: SPA-навигация в этой версии не отслеживается. Для SPA нужен patch на `history.pushState` или `popstate`-листенер; в скоуп задачи это не вошло.
+
+### Сервер
+
+- `POST /api/track` — `TrackController` через `TrackRequest` валидирует, обогащает данными от `GeoLocator` (`ip-api.com`, кэш в БД на сутки) и `Ua` (обёртка над `jenssegers/agent`), пишет в `visits`.
+- `GET /stats` (auth) — `StatsController` отдаёт Blade с двумя графиками Chart.js:
+    - Бар-чарт: уникальные посещения по часам за последние 24ч (`COUNT(DISTINCT ip)` сгруппировано по `strftime('%Y-%m-%d %H', visited_at)`); 24 точки, включая нулевые часы.
+    - Pie-чарт: топ-8 городов плюс агрегированный "Other".
+- Регистрация Breeze отключена в `production` (см. `routes/auth.php`); единственный пользователь создаётся `AdminUserSeeder` из переменных окружения.
+
+### Почему Chart.js
+
+Лёгкий (~70KB gzip), CDN без билд-степа, нативно умеет нужные `bar` и `pie`. ECharts и Plotly тяжелее и тащат лишнее, ApexCharts мало что добавляет к Chart.js, рисовать SVG руками для двух графиков — лишний труд без отдачи.
+
+## Деплой
+
+См. [`docs/DEPLOY.md`](docs/DEPLOY.md). В двух словах: Forge на Digital Ocean, SQLite, scheduler включается в UI Forge, обязательные переменные окружения — `APP_KEY`, `APP_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+
+## Структура
+
+```
+app/
+  Console/Commands/FetchCryptoPrices.php
+  Http/Controllers/Api/{CryptoController,TrackController}.php
+  Http/Controllers/StatsController.php
+  Http/Requests/TrackRequest.php
+  Http/Resources/CryptoPriceResource.php
+  Models/{CryptoPrice,Visit,User}.php
+  Services/{CoinGeckoClient,GeoLocator,Ua}.php
+bootstrap/app.php             # schedule + trustProxies
+database/
+  migrations/                 # crypto_prices, visits, ...
+  factories/                  # CryptoPriceFactory, VisitFactory
+  seeders/AdminUserSeeder.php
+public/
+  snippets/                   # task 2: field-filter.js + demo
+  tracker.js                  # task 3 client
+resources/views/stats/        # task 3 dashboard
+routes/{api,web,auth}.php
+tests/Feature/
+docs/{ALGORITHM_NOTES,DEPLOY}.md
+```
