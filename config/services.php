@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'coingecko' => [
+        'base_url' => env('COINGECKO_BASE_URL', 'https://api.coingecko.com/api/v3'),
+        'user_agent' => env('COINGECKO_UA', 'crypto-tracker/1.0'),
+        'timeout' => (int) env('COINGECKO_TIMEOUT', 8),
+        'retries' => (int) env('COINGECKO_RETRIES', 1),
+    ],
+
+    'geo' => [
+        'base_url' => env('GEO_BASE_URL', 'http://ip-api.com'),
+        'timeout' => (int) env('GEO_TIMEOUT', 3),
+        'cache_ttl' => (int) env('GEO_CACHE_TTL', 86400),
+    ],
+
 ];
