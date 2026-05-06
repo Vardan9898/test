@@ -2,28 +2,36 @@
 
 namespace App\Services;
 
+use App\Exceptions\CoinGeckoUnavailableException;
+use App\Support\MarketCoin;
 use Illuminate\Http\Client\Factory as Http;
-use RuntimeException;
+use Illuminate\Support\Collection;
 
 class CoinGeckoClient
 {
-    private const BASE = 'https://api.coingecko.com/api/v3';
-
-    public function __construct(private readonly Http $http) {}
+    public function __construct(
+        private readonly Http $http,
+        private readonly string $baseUrl,
+        private readonly string $userAgent,
+        private readonly int $timeout,
+        private readonly int $retries,
+    ) {}
 
     /**
-     * Top markets by market cap. Returns the raw decoded array as documented:
-     * https://docs.coingecko.com/v3.0.1/reference/coins-markets
+     * Top markets by market cap.
      *
-     * @return array<int, array<string, mixed>>
+     * @return Collection<int, MarketCoin>
+     *
+     * @throws CoinGeckoUnavailableException
      */
-    public function topMarkets(int $perPage = 20, string $vsCurrency = 'usd'): array
+    public function topMarkets(int $perPage = 20, string $vsCurrency = 'usd'): Collection
     {
         $response = $this->http
-            ->withHeaders(['User-Agent' => 'crypto-tracker/1.0'])
-            ->timeout(8)
-            ->retry(1, 500, throw: false)
-            ->get(self::BASE.'/coins/markets', [
+            ->withHeaders(['User-Agent' => $this->userAgent])
+            ->acceptJson()
+            ->timeout($this->timeout)
+            ->retry($this->retries, 500, throw: false)
+            ->get("{$this->baseUrl}/coins/markets", [
                 'vs_currency' => $vsCurrency,
                 'order' => 'market_cap_desc',
                 'per_page' => $perPage,
@@ -32,14 +40,14 @@ class CoinGeckoClient
             ]);
 
         if (! $response->ok()) {
-            throw new RuntimeException("CoinGecko returned HTTP {$response->status()}");
+            throw CoinGeckoUnavailableException::status($response->status());
         }
 
         $payload = $response->json();
         if (! is_array($payload)) {
-            throw new RuntimeException('CoinGecko response is not an array');
+            throw CoinGeckoUnavailableException::malformed();
         }
 
-        return $payload;
+        return collect($payload)->map(fn (array $row) => MarketCoin::fromCoinGecko($row))->values();
     }
 }
